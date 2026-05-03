@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Codex Usage Settings</title>
+    <meta charset="utf-8" />
+    <script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+  </head>
+
+  <body>
+    <sdpi-item label="Display">
+      <sdpi-select setting="mode" default="both">
+        <option value="both">5H and Weekly</option>
+        <option value="fiveHour">5H</option>
+        <option value="weekly">Weekly</option>
+      </sdpi-select>
+    </sdpi-item>
+    <sdpi-item label="Refresh min">
+      <sdpi-textfield
+        setting="refreshIntervalMinutes"
+        pattern="^(?:[1-9]|1[0-5])$"
+        placeholder="5"
+        maxlength="2"
+      ></sdpi-textfield>
+    </sdpi-item>
+  </body>
+</html>

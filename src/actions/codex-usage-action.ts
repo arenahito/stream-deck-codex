@@ -1,7 +1,9 @@
 import {
   action,
+  type DidReceiveSettingsEvent,
   type KeyDownEvent,
   SingletonAction,
+  default as streamDeck,
   type WillAppearEvent,
   type WillDisappearEvent,
 } from "@elgato/streamdeck";
@@ -9,13 +11,14 @@ import {
 import { loadCodexAuth } from "../usage/auth.ts";
 import { UsageClient } from "../usage/client.ts";
 import { UsageStore } from "../usage/store.ts";
-import { renderUsageSvg, toSvgDataUrl } from "../render/svg.ts";
+import { renderUsageSvg, toSvgDataUrl, type UsageDisplayMode } from "../render/svg.ts";
 
 const ACTION_UUID = "com.github.arenahito.codex.meter";
-const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+const ANALYTICS_URL = "https://chatgpt.com/codex/cloud/settings/analytics";
+const DEFAULT_REFRESH_INTERVAL_MINUTES = 5;
 
 @action({ UUID: ACTION_UUID })
-export class CodexUsageAction extends SingletonAction {
+export class CodexUsageAction extends SingletonAction<CodexUsageSettings> {
   readonly #timers = new Map<string, NodeJS.Timeout>();
   readonly #store = new UsageStore(
     new UsageClient({
@@ -23,9 +26,9 @@ export class CodexUsageAction extends SingletonAction {
     }),
   );
 
-  override async onWillAppear(ev: WillAppearEvent): Promise<void> {
-    await this.#refresh(ev.action);
-    this.#startTimer(ev.action);
+  override async onWillAppear(ev: WillAppearEvent<CodexUsageSettings>): Promise<void> {
+    await this.#refresh(ev.action, ev.payload.settings);
+    this.#startTimer(ev.action, ev.payload.settings);
   }
 
   override onWillDisappear(ev: WillDisappearEvent): void {
@@ -37,23 +40,84 @@ export class CodexUsageAction extends SingletonAction {
     }
   }
 
-  override async onKeyDown(ev: KeyDownEvent): Promise<void> {
-    await this.#refresh(ev.action);
+  override onKeyDown(_ev: KeyDownEvent<CodexUsageSettings>): void {
+    void streamDeck.system.openUrl(ANALYTICS_URL);
   }
 
-  async #refresh(actionTarget: { setImage(image: string): Promise<void> | void }): Promise<void> {
+  override async onDidReceiveSettings(
+    ev: DidReceiveSettingsEvent<CodexUsageSettings>,
+  ): Promise<void> {
+    await this.#refresh(ev.action, ev.payload.settings);
+    this.#restartTimer(ev.action, ev.payload.settings);
+  }
+
+  async #refresh(
+    actionTarget: {
+      getSettings?(): Promise<CodexUsageSettings>;
+      setImage(image: string): Promise<void> | void;
+    },
+    settings?: CodexUsageSettings,
+  ): Promise<void> {
     const state = await this.#store.refresh();
-    await actionTarget.setImage(toSvgDataUrl(renderUsageSvg(state)));
+    const resolvedSettings = settings ?? (await actionTarget.getSettings?.()) ?? {};
+    await actionTarget.setImage(
+      toSvgDataUrl(renderUsageSvg(state, new Date(), displayMode(resolvedSettings))),
+    );
   }
 
-  #startTimer(actionTarget: { id: string; setImage(image: string): Promise<void> | void }): void {
+  #startTimer(
+    actionTarget: {
+      id: string;
+      getSettings?(): Promise<CodexUsageSettings>;
+      setImage(image: string): Promise<void> | void;
+    },
+    settings?: CodexUsageSettings,
+  ): void {
     if (this.#timers.has(actionTarget.id)) {
       return;
     }
 
     const timer = setInterval(() => {
       void this.#refresh(actionTarget);
-    }, REFRESH_INTERVAL_MS);
+    }, refreshIntervalMs(settings));
     this.#timers.set(actionTarget.id, timer);
   }
+
+  #restartTimer(
+    actionTarget: {
+      id: string;
+      getSettings?(): Promise<CodexUsageSettings>;
+      setImage(image: string): Promise<void> | void;
+    },
+    settings: CodexUsageSettings,
+  ): void {
+    const timer = this.#timers.get(actionTarget.id);
+    if (timer) {
+      clearInterval(timer);
+      this.#timers.delete(actionTarget.id);
+    }
+    this.#startTimer(actionTarget, settings);
+  }
 }
+
+type CodexUsageSettings = {
+  mode?: UsageDisplayMode;
+  refreshIntervalMinutes?: number | string;
+};
+
+const displayMode = (settings: CodexUsageSettings): UsageDisplayMode => {
+  if (settings.mode === "fiveHour" || settings.mode === "weekly") {
+    return settings.mode;
+  }
+
+  return "both";
+};
+
+const refreshIntervalMs = (settings: CodexUsageSettings = {}): number => {
+  const interval = Math.trunc(Number(settings.refreshIntervalMinutes));
+  const minutes = Number.isFinite(interval)
+    ? Math.min(15, Math.max(1, interval))
+    : DEFAULT_REFRESH_INTERVAL_MINUTES;
+
+  return minutes * 60 * 1000;
+};

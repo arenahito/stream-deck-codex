@@ -43,6 +43,30 @@ describe("renderUsageSvg", () => {
     expect(svg).toContain("#a78bfa");
   });
 
+  it("renders the five-hour single meter as a circular gauge", () => {
+    const svg = renderUsageSvg(usageSnapshot(), fixedNow, "fiveHour");
+
+    expect(svg).toContain("82%");
+    expect(svg).toContain("5H");
+    expect(svg).toContain("4h");
+    expect(svg).not.toContain("87%");
+    expect(svg).not.toContain("WK");
+    expect(svg).toContain('stroke-dasharray="278.22 339.29"');
+    expect(svg).toContain('transform="rotate(-90 72 72)"');
+    expect(svg).toContain('stroke="#a78bfa"');
+  });
+
+  it("renders the weekly single meter as a circular gauge", () => {
+    const svg = renderUsageSvg(usageSnapshot(), fixedNow, "weekly");
+
+    expect(svg).toContain("87%");
+    expect(svg).toContain("WK");
+    expect(svg).toContain("6d");
+    expect(svg).not.toContain("82%");
+    expect(svg).not.toContain("5H");
+    expect(svg).toContain('stroke-dasharray="295.18 339.29"');
+  });
+
   it("renders error state with previous values", () => {
     const svg = renderUsageSvg(
       {
@@ -55,6 +79,40 @@ describe("renderUsageSvg", () => {
 
     expect(svg).toContain("9%");
     expect(svg).toContain("24%");
+    expect(svg).toContain("AUTH");
+  });
+
+  it("renders error state with previous five-hour single values", () => {
+    const svg = renderUsageSvg(
+      {
+        error: "Codex usage request failed with HTTP 401.",
+        fetchedAt: fixedNow,
+        previous: usageSnapshot(9, 24),
+      },
+      fixedNow,
+      "fiveHour",
+    );
+
+    expect(svg).toContain("9%");
+    expect(svg).toContain("5H");
+    expect(svg).not.toContain("24%");
+    expect(svg).toContain("AUTH");
+  });
+
+  it("renders error state with previous weekly single values", () => {
+    const svg = renderUsageSvg(
+      {
+        error: "Codex usage request failed with HTTP 401.",
+        fetchedAt: fixedNow,
+        previous: usageSnapshot(9, 24),
+      },
+      fixedNow,
+      "weekly",
+    );
+
+    expect(svg).toContain("24%");
+    expect(svg).toContain("WK");
+    expect(svg).not.toContain("9%");
     expect(svg).toContain("AUTH");
   });
 

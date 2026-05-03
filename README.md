@@ -7,6 +7,8 @@ The key renders a compact dark meter with Codex-style purple accents. It shows:
 - `5H`: remaining percentage and reset time for the five-hour window
 - `WK`: remaining percentage and reset time for the weekly window
 
+The action can be configured in Stream Deck to show both windows, only `5H`, or only `WK`. Single-window modes use a circular meter with the same Codex purple usage color as the default view. The refresh interval can be set from `1` to `15` minutes; the default is `5`.
+
 ## Package
 
 - Plugin UUID: `com.github.arenahito.codex`
@@ -101,7 +103,8 @@ pnpm exec streamdeck pack com.github.arenahito.codex.sdPlugin
 
 ## Notes
 
-- The key refreshes when it appears, when it is pressed, and then every five minutes.
+- The key refreshes when it appears, when settings change, and then at the configured interval.
+- Pressing the key opens the Codex analytics page in the default browser.
 - If usage fetching fails, the key shows an error state. If a previous successful value exists, it keeps that value visible in muted colors.
 - Remaining percentages are displayed, not consumed percentages. Lower values mean less quota remains.
 

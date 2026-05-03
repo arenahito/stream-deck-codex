@@ -4,10 +4,26 @@ import { formatTimeUntil } from "./time.ts";
 
 const WIDTH = 144;
 const BAR_WIDTH = 84;
+const RING_RADIUS = 54;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-export const renderUsageSvg = (state: UsageState, now = new Date()): string => {
+export type UsageDisplayMode = "both" | "fiveHour" | "weekly";
+
+export const renderUsageSvg = (
+  state: UsageState,
+  now = new Date(),
+  mode: UsageDisplayMode = "both",
+): string => {
   if ("error" in state) {
-    return renderErrorSvg(state.error, state.previous, now);
+    return renderErrorSvg(state.error, state.previous, now, mode);
+  }
+
+  if (mode === "fiveHour") {
+    return svgFrame([singleMeter(state.fiveHour, "5H", now)]);
+  }
+
+  if (mode === "weekly") {
+    return svgFrame([singleMeter(state.weekly, "WK", now)]);
   }
 
   return svgFrame([
@@ -20,12 +36,14 @@ export const renderUsageSvg = (state: UsageState, now = new Date()): string => {
 export const toSvgDataUrl = (svg: string): string =>
   `data:image/svg+xml,${encodeURIComponent(svg)}`;
 
-const renderErrorSvg = (error: string, previous: UsageSnapshot | null, now: Date): string => {
+const renderErrorSvg = (
+  error: string,
+  previous: UsageSnapshot | null,
+  now: Date,
+  mode: UsageDisplayMode,
+): string => {
   const fallback = previous
-    ? [
-        mutedMeterRow(previous.fiveHour, "5H", 34, now),
-        mutedMeterRow(previous.weekly, "WK", 92, now),
-      ]
+    ? renderPrevious(previous, now, mode)
     : [
         `<text x="72" y="62" fill="#f7f7fb" font-size="18" font-weight="800" text-anchor="middle">Codex</text>`,
         `<text x="72" y="86" fill="#8d93aa" font-size="11" font-weight="700" text-anchor="middle">usage unavailable</text>`,
@@ -36,6 +54,21 @@ const renderErrorSvg = (error: string, previous: UsageSnapshot | null, now: Date
     `<rect x="24" y="115" width="96" height="14" rx="7" fill="#26121c"/>`,
     `<text x="72" y="126" fill="#ff7a9a" font-size="9" font-weight="800" text-anchor="middle">${escapeXml(shortError(error))}</text>`,
   ]);
+};
+
+const renderPrevious = (previous: UsageSnapshot, now: Date, mode: UsageDisplayMode): string[] => {
+  if (mode === "fiveHour") {
+    return [mutedSingleMeter(previous.fiveHour, "5H", now)];
+  }
+
+  if (mode === "weekly") {
+    return [mutedSingleMeter(previous.weekly, "WK", now)];
+  }
+
+  return [
+    mutedMeterRow(previous.fiveHour, "5H", 34, now),
+    mutedMeterRow(previous.weekly, "WK", 92, now),
+  ];
 };
 
 const meterRow = (window: UsageWindow, label: string, y: number, now: Date): string => {
@@ -56,6 +89,28 @@ const mutedMeterRow = (window: UsageWindow, label: string, y: number, now: Date)
   [
     `<text x="28" y="${y}" fill="#717891" font-size="20" font-weight="900">${window.percentLeft}%</text>`,
     `<text x="104" y="${y}" fill="#717891" font-size="12" font-weight="800" text-anchor="middle">${label} ${formatTimeUntil(window.resetAt, now)}</text>`,
+  ].join("");
+
+const singleMeter = (window: UsageWindow, label: string, now: Date): string => {
+  const colors = meterColors(window.percentLeft);
+  const progress = (RING_CIRCUMFERENCE * window.percentLeft) / 100;
+
+  return [
+    `<circle cx="72" cy="72" r="${RING_RADIUS}" fill="#080b18" stroke="#232a3f" stroke-width="11"/>`,
+    `<circle cx="72" cy="72" r="${RING_RADIUS}" fill="none" stroke="${colors.accent}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${progress.toFixed(2)} ${RING_CIRCUMFERENCE.toFixed(2)}" transform="rotate(-90 72 72)"/>`,
+    `<circle cx="72" cy="72" r="43" fill="url(#bg)"/>`,
+    `<text x="72" y="49" fill="${colors.accent}" font-size="20" font-weight="900" text-anchor="middle">${label}</text>`,
+    `<text x="72" y="82" fill="#f8f8ff" font-size="36" font-weight="900" text-anchor="middle">${window.percentLeft}%</text>`,
+    `<text x="72" y="107" fill="#f4f5ff" font-size="19" font-weight="900" text-anchor="middle">${formatTimeUntil(window.resetAt, now)}</text>`,
+  ].join("");
+};
+
+const mutedSingleMeter = (window: UsageWindow, label: string, now: Date): string =>
+  [
+    `<circle cx="72" cy="72" r="${RING_RADIUS}" fill="#080b18" stroke="#232a3f" stroke-width="11"/>`,
+    `<text x="72" y="49" fill="#717891" font-size="20" font-weight="900" text-anchor="middle">${label}</text>`,
+    `<text x="72" y="82" fill="#717891" font-size="36" font-weight="900" text-anchor="middle">${window.percentLeft}%</text>`,
+    `<text x="72" y="107" fill="#717891" font-size="18" font-weight="800" text-anchor="middle">${formatTimeUntil(window.resetAt, now)}</text>`,
   ].join("");
 
 const divider = (y: number): string =>

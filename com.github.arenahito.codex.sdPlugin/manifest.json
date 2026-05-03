@@ -6,6 +6,7 @@
       "DisableCaching": true,
       "Icon": "imgs/actions/codex-usage/icon",
       "Name": "Codex Usage",
+      "PropertyInspectorPath": "ui/display-mode.html",
       "States": [
         {
           "Image": "imgs/actions/codex-usage/key",
