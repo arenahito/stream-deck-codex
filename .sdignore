@@ -1,0 +1,9 @@
+node_modules/
+src/
+test/
+coverage/
+scripts/
+*.config.ts
+tsconfig.json
+package.json
+pnpm-lock.yaml

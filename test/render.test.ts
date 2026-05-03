@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+
+import { meterColors } from "../src/render/colors.ts";
+import { renderUsageSvg, toSvgDataUrl } from "../src/render/svg.ts";
+import { formatTimeUntil } from "../src/render/time.ts";
+import { fixedNow, usageSnapshot } from "./helpers.ts";
+
+describe("formatTimeUntil", () => {
+  it("formats missing reset times", () => {
+    expect(formatTimeUntil(null, fixedNow)).toBe("--");
+  });
+
+  it("formats minute, hour, and day distances", () => {
+    expect(formatTimeUntil(new Date("2026-05-03T12:04:01.000Z"), fixedNow)).toBe("5m");
+    expect(formatTimeUntil(new Date("2026-05-03T15:01:00.000Z"), fixedNow)).toBe("4h");
+    expect(formatTimeUntil(new Date("2026-05-09T12:00:00.000Z"), fixedNow)).toBe("6d");
+  });
+
+  it("never displays negative time", () => {
+    expect(formatTimeUntil(new Date("2026-05-03T11:59:00.000Z"), fixedNow)).toBe("0m");
+  });
+});
+
+describe("meterColors", () => {
+  it("uses danger, warning, and healthy colors", () => {
+    expect(meterColors(10)).toEqual({ accent: "#ff5c7a", glow: "#ff2f68" });
+    expect(meterColors(25)).toEqual({ accent: "#ffcb6b", glow: "#ff9d3f" });
+    expect(meterColors(26)).toEqual({ accent: "#a78bfa", glow: "#6d5dfc" });
+  });
+});
+
+describe("renderUsageSvg", () => {
+  it("renders the healthy usage meter", () => {
+    const svg = renderUsageSvg(usageSnapshot(), fixedNow);
+
+    expect(svg).toContain("<svg");
+    expect(svg).toContain("82%");
+    expect(svg).toContain("87%");
+    expect(svg).toContain("5H");
+    expect(svg).toContain("WK");
+    expect(svg).toContain("4h");
+    expect(svg).toContain("6d");
+    expect(svg).toContain("#a78bfa");
+  });
+
+  it("renders error state with previous values", () => {
+    const svg = renderUsageSvg(
+      {
+        error: "Codex usage request failed with HTTP 401.",
+        fetchedAt: fixedNow,
+        previous: usageSnapshot(9, 24),
+      },
+      fixedNow,
+    );
+
+    expect(svg).toContain("9%");
+    expect(svg).toContain("24%");
+    expect(svg).toContain("AUTH");
+  });
+
+  it("renders error state without previous values", () => {
+    const svg = renderUsageSvg(
+      {
+        error: "network down",
+        fetchedAt: fixedNow,
+        previous: null,
+      },
+      fixedNow,
+    );
+
+    expect(svg).toContain("Codex");
+    expect(svg).toContain("usage unavailable");
+    expect(svg).toContain("OFFLINE");
+  });
+
+  it("renders limit error labels", () => {
+    const svg = renderUsageSvg(
+      {
+        error: "HTTP 429 rate limit",
+        fetchedAt: fixedNow,
+        previous: null,
+      },
+      fixedNow,
+    );
+
+    expect(svg).toContain("LIMIT");
+  });
+});
+
+describe("toSvgDataUrl", () => {
+  it("encodes SVG as a data URL", () => {
+    expect(toSvgDataUrl("<svg><text>82%</text></svg>")).toBe(
+      "data:image/svg+xml,%3Csvg%3E%3Ctext%3E82%25%3C%2Ftext%3E%3C%2Fsvg%3E",
+    );
+  });
+});

@@ -1,0 +1,34 @@
+{
+  "name": "stream-deck-codex",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "format": "oxfmt --write .",
+    "lint": "oxlint src test scripts vitest.config.ts",
+    "lint:fix": "oxlint --fix src test scripts vitest.config.ts",
+    "typecheck": "tsgo --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "streamdeck:dev": "streamdeck dev",
+    "streamdeck:link": "streamdeck link com.github.arenahito.codex.sdPlugin",
+    "streamdeck:restart": "streamdeck restart com.github.arenahito.codex",
+    "streamdeck:validate": "streamdeck validate com.github.arenahito.codex.sdPlugin",
+    "streamdeck:pack:dry": "streamdeck pack com.github.arenahito.codex.sdPlugin --dry-run"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "2.1.0"
+  },
+  "devDependencies": {
+    "@elgato/cli": "1.7.4",
+    "@types/node": "^24.0.0",
+    "@typescript/native-preview": "7.0.0-dev.20260503.1",
+    "@vitest/coverage-v8": "^3.2.4",
+    "esbuild": "^0.25.12",
+    "oxfmt": "0.47.0",
+    "oxlint": "1.62.0",
+    "vitest": "^3.2.4"
+  },
+  "packageManager": "pnpm@10.13.1"
+}

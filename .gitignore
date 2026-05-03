@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+*.streamDeckPlugin
+com.github.arenahito.codex.sdPlugin/bin/
+logs/
+*.tsbuildinfo

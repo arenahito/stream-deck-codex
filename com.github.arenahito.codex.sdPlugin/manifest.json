@@ -1,0 +1,47 @@
+{
+  "$schema": "https://www.elgato.com/streamdeck/plugins/manifest.json",
+  "Actions": [
+    {
+      "Controllers": ["Keypad"],
+      "DisableCaching": true,
+      "Icon": "imgs/actions/codex-usage/icon",
+      "Name": "Codex Usage",
+      "States": [
+        {
+          "Image": "imgs/actions/codex-usage/key",
+          "ShowTitle": false,
+          "Title": ""
+        }
+      ],
+      "Tooltip": "Show Codex 5h and weekly remaining usage",
+      "UUID": "com.github.arenahito.codex.meter",
+      "UserTitleEnabled": false
+    }
+  ],
+  "Author": "matsu",
+  "Category": "Codex Usage",
+  "CategoryIcon": "imgs/plugin-icon",
+  "CodePath": "bin/plugin.js",
+  "Description": "Shows Codex five-hour and weekly remaining usage on a Stream Deck key.",
+  "Icon": "imgs/plugin-icon",
+  "Name": "Codex Usage",
+  "Nodejs": {
+    "Version": "24"
+  },
+  "OS": [
+    {
+      "MinimumVersion": "10",
+      "Platform": "windows"
+    },
+    {
+      "MinimumVersion": "12",
+      "Platform": "mac"
+    }
+  ],
+  "SDKVersion": 3,
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "UUID": "com.github.arenahito.codex",
+  "Version": "0.1.0.0"
+}
