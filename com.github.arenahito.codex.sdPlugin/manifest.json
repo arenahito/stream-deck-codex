@@ -2,7 +2,9 @@
   "$schema": "https://www.elgato.com/streamdeck/plugins/manifest.json",
   "Actions": [
     {
-      "Controllers": ["Keypad"],
+      "Controllers": [
+        "Keypad"
+      ],
       "DisableCaching": true,
       "Icon": "imgs/actions/codex-usage/icon",
       "Name": "Codex Usage",

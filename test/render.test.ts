@@ -67,7 +67,7 @@ describe("renderUsageSvg", () => {
     expect(svg).toContain('stroke-dasharray="295.18 339.29"');
   });
 
-  it("renders error state with previous values", () => {
+  it("renders error state with a fetch-failure icon instead of previous values", () => {
     const svg = renderUsageSvg(
       {
         error: "Codex usage request failed with HTTP 401.",
@@ -77,12 +77,15 @@ describe("renderUsageSvg", () => {
       fixedNow,
     );
 
-    expect(svg).toContain("9%");
-    expect(svg).toContain("24%");
+    expect(svg).toContain("usage fetch failed");
+    expect(svg).not.toContain("9%");
+    expect(svg).not.toContain("24%");
+    expect(svg).not.toContain("5H");
+    expect(svg).not.toContain("WK");
     expect(svg).toContain("AUTH");
   });
 
-  it("renders error state with previous five-hour single values", () => {
+  it("renders five-hour error state with the fetch-failure icon", () => {
     const svg = renderUsageSvg(
       {
         error: "Codex usage request failed with HTTP 401.",
@@ -93,13 +96,14 @@ describe("renderUsageSvg", () => {
       "fiveHour",
     );
 
-    expect(svg).toContain("9%");
-    expect(svg).toContain("5H");
+    expect(svg).toContain("usage fetch failed");
+    expect(svg).not.toContain("9%");
+    expect(svg).not.toContain("5H");
     expect(svg).not.toContain("24%");
     expect(svg).toContain("AUTH");
   });
 
-  it("renders error state with previous weekly single values", () => {
+  it("renders weekly error state with the fetch-failure icon", () => {
     const svg = renderUsageSvg(
       {
         error: "Codex usage request failed with HTTP 401.",
@@ -110,13 +114,14 @@ describe("renderUsageSvg", () => {
       "weekly",
     );
 
-    expect(svg).toContain("24%");
-    expect(svg).toContain("WK");
+    expect(svg).toContain("usage fetch failed");
+    expect(svg).not.toContain("24%");
+    expect(svg).not.toContain("WK");
     expect(svg).not.toContain("9%");
     expect(svg).toContain("AUTH");
   });
 
-  it("renders error state without previous values", () => {
+  it("renders error state without previous values as the same fetch-failure icon", () => {
     const svg = renderUsageSvg(
       {
         error: "network down",
@@ -126,8 +131,9 @@ describe("renderUsageSvg", () => {
       fixedNow,
     );
 
-    expect(svg).toContain("Codex");
-    expect(svg).toContain("usage unavailable");
+    expect(svg).toContain("usage fetch failed");
+    expect(svg).not.toContain("Codex");
+    expect(svg).not.toContain("usage unavailable");
     expect(svg).toContain("OFFLINE");
   });
 

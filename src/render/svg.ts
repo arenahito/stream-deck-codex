@@ -1,4 +1,4 @@
-import type { UsageSnapshot, UsageState, UsageWindow } from "../usage/types.ts";
+import type { UsageState, UsageWindow } from "../usage/types.ts";
 import { meterColors } from "./colors.ts";
 import { formatTimeUntil } from "./time.ts";
 
@@ -15,7 +15,7 @@ export const renderUsageSvg = (
   mode: UsageDisplayMode = "both",
 ): string => {
   if ("error" in state) {
-    return renderErrorSvg(state.error, state.previous, now, mode);
+    return renderErrorSvg(state.error);
   }
 
   if (mode === "fiveHour") {
@@ -36,40 +36,21 @@ export const renderUsageSvg = (
 export const toSvgDataUrl = (svg: string): string =>
   `data:image/svg+xml,${encodeURIComponent(svg)}`;
 
-const renderErrorSvg = (
-  error: string,
-  previous: UsageSnapshot | null,
-  now: Date,
-  mode: UsageDisplayMode,
-): string => {
-  const fallback = previous
-    ? renderPrevious(previous, now, mode)
-    : [
-        `<text x="72" y="62" fill="#f7f7fb" font-size="18" font-weight="800" text-anchor="middle">Codex</text>`,
-        `<text x="72" y="86" fill="#8d93aa" font-size="11" font-weight="700" text-anchor="middle">usage unavailable</text>`,
-      ];
-
+const renderErrorSvg = (error: string): string => {
   return svgFrame([
-    ...fallback,
+    fetchFailureIcon(),
     `<rect x="24" y="115" width="96" height="14" rx="7" fill="#26121c"/>`,
     `<text x="72" y="126" fill="#ff7a9a" font-size="9" font-weight="800" text-anchor="middle">${escapeXml(shortError(error))}</text>`,
   ]);
 };
 
-const renderPrevious = (previous: UsageSnapshot, now: Date, mode: UsageDisplayMode): string[] => {
-  if (mode === "fiveHour") {
-    return [mutedSingleMeter(previous.fiveHour, "5H", now)];
-  }
-
-  if (mode === "weekly") {
-    return [mutedSingleMeter(previous.weekly, "WK", now)];
-  }
-
-  return [
-    mutedMeterRow(previous.fiveHour, "5H", 34, now),
-    mutedMeterRow(previous.weekly, "WK", 92, now),
-  ];
-};
+const fetchFailureIcon = (): string =>
+  [
+    `<title>usage fetch failed</title>`,
+    `<circle cx="72" cy="62" r="31" fill="#111628" stroke="#343a55" stroke-width="4"/>`,
+    `<path d="M57 64c0-7 5-13 12-14 4-7 15-5 17 3 6 1 10 6 10 12 0 7-6 13-13 13H61c-7 0-12-6-12-12 0-6 4-11 10-12" fill="none" stroke="#8d93aa" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
+    `<path d="M59 87 87 41" stroke="#ff7a9a" stroke-width="6" stroke-linecap="round"/>`,
+  ].join("");
 
 const meterRow = (window: UsageWindow, label: string, y: number, now: Date): string => {
   const colors = meterColors(window.percentLeft);
@@ -85,12 +66,6 @@ const meterRow = (window: UsageWindow, label: string, y: number, now: Date): str
   ].join("");
 };
 
-const mutedMeterRow = (window: UsageWindow, label: string, y: number, now: Date): string =>
-  [
-    `<text x="28" y="${y}" fill="#717891" font-size="20" font-weight="900">${window.percentLeft}%</text>`,
-    `<text x="104" y="${y}" fill="#717891" font-size="12" font-weight="800" text-anchor="middle">${label} ${formatTimeUntil(window.resetAt, now)}</text>`,
-  ].join("");
-
 const singleMeter = (window: UsageWindow, label: string, now: Date): string => {
   const colors = meterColors(window.percentLeft);
   const progress = (RING_CIRCUMFERENCE * window.percentLeft) / 100;
@@ -104,14 +79,6 @@ const singleMeter = (window: UsageWindow, label: string, now: Date): string => {
     `<text x="72" y="107" fill="#f4f5ff" font-size="19" font-weight="900" text-anchor="middle">${formatTimeUntil(window.resetAt, now)}</text>`,
   ].join("");
 };
-
-const mutedSingleMeter = (window: UsageWindow, label: string, now: Date): string =>
-  [
-    `<circle cx="72" cy="72" r="${RING_RADIUS}" fill="#080b18" stroke="#232a3f" stroke-width="11"/>`,
-    `<text x="72" y="49" fill="#717891" font-size="20" font-weight="900" text-anchor="middle">${label}</text>`,
-    `<text x="72" y="82" fill="#717891" font-size="36" font-weight="900" text-anchor="middle">${window.percentLeft}%</text>`,
-    `<text x="72" y="107" fill="#717891" font-size="18" font-weight="800" text-anchor="middle">${formatTimeUntil(window.resetAt, now)}</text>`,
-  ].join("");
 
 const divider = (y: number): string =>
   `<rect x="15" y="${y}" width="114" height="2" rx="1" fill="#202640"/>`;
