@@ -25,7 +25,7 @@ describe("meterColors", () => {
   it("uses fixed colors for Codex and Spark meters", () => {
     expect(meterColors()).toEqual({ accent: "#a78bfa", glow: "#6d5dfc" });
     expect(meterColors("codex")).toEqual({ accent: "#a78bfa", glow: "#6d5dfc" });
-    expect(meterColors("spark")).toEqual({ accent: "#2dd4bf", glow: "#14b8a6" });
+    expect(meterColors("spark")).toEqual({ accent: "#22c55e", glow: "#16a34a" });
   });
 });
 
@@ -83,8 +83,8 @@ describe("renderUsageSvg", () => {
     expect(svg).toContain("71%");
     expect(svg).toContain("5H");
     expect(svg).toContain("WK");
-    expect(svg).toContain("#2dd4bf");
-    expect(svg).toContain("#14b8a6");
+    expect(svg).toContain("#22c55e");
+    expect(svg).toContain("#16a34a");
     expect(svg).not.toContain("#a78bfa");
   });
 
