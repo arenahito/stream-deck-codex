@@ -36,13 +36,19 @@ The plugin only reads `auth.json`. It does not modify Codex auth files.
 
 ## Development
 
+Install the project toolchain with mise:
+
+```sh
+mise install
+```
+
 Install dependencies:
 
 ```sh
 pnpm install
 ```
 
-Build the plugin bundle and generated PNG icons:
+Build the plugin bundle:
 
 ```sh
 pnpm build
