@@ -2,7 +2,6 @@ import { mkdir, rm } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import "./generate-icons.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url)).replace(/\\scripts$/, "");
 const outdir = `${root}/com.github.arenahito.codex.sdPlugin/bin`;
