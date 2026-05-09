@@ -1,15 +1,30 @@
-import type { UsageSnapshot, UsageWindow, UsageWindowKind } from "./types.ts";
+import type { UsageLimit, UsageSnapshot, UsageWindow, UsageWindowKind } from "./types.ts";
 
 const FIVE_HOUR_SECONDS = 6 * 60 * 60;
 const WEEKLY_SECONDS = 6 * 24 * 60 * 60;
 
 export const parseUsageResponse = (body: unknown, fetchedAt = new Date()): UsageSnapshot => {
-  const root = firstRecord(body, "rate_limits", "rate_limit") ?? asRecord(body);
+  const response = asRecord(body);
 
-  if (!root) {
+  if (!response) {
     throw new Error("Usage response is not an object.");
   }
 
+  const root = firstRecord(response, "rate_limits", "rate_limit") ?? response;
+  const usage = parseUsageLimit(root);
+
+  if (!usage) {
+    throw new Error("Usage response does not contain both five-hour and weekly limits.");
+  }
+
+  return {
+    fetchedAt,
+    ...usage,
+    spark: parseSparkUsageLimit(response),
+  };
+};
+
+const parseUsageLimit = (root: Record<string, unknown>): UsageLimit | null => {
   const fiveHour =
     parseNamedWindow(root, "fiveHour", [
       "five_hour",
@@ -28,16 +43,36 @@ export const parseUsageResponse = (body: unknown, fetchedAt = new Date()): Usage
     ]) ?? inferWindow(root, "weekly");
 
   if (!fiveHour || !weekly) {
-    throw new Error("Usage response does not contain both five-hour and weekly limits.");
+    return null;
   }
 
   return {
-    fetchedAt,
     fiveHour,
     rateLimited:
-      readBoolean(root, "rate_limited", "rateLimitReached", "rate_limit_reached") ?? false,
+      readBoolean(
+        root,
+        "rate_limited",
+        "rateLimitReached",
+        "rate_limit_reached",
+        "limit_reached",
+      ) ?? false,
     weekly,
   };
+};
+
+const parseSparkUsageLimit = (response: Record<string, unknown>): UsageLimit | null => {
+  const limits = asArray(response.additional_rate_limits)
+    .map(asRecord)
+    .filter((limit): limit is Record<string, unknown> => limit !== null)
+    .filter(isSparkLimit)
+    .sort(compareSparkLimits);
+  const selected = limits[0];
+  if (!selected) {
+    return null;
+  }
+
+  const rateLimit = firstRecord(selected, "rate_limit") ?? selected;
+  return parseUsageLimit(rateLimit);
 };
 
 const parseNamedWindow = (
@@ -93,6 +128,44 @@ const parseWindow = (kind: UsageWindowKind, value: unknown): UsageWindow | null 
     percentLeft: clampPercent(percentLeft),
     resetAt: readDate(record, "reset_at", "resetAt", "resets_at", "resetTime"),
   };
+};
+
+const isSparkLimit = (limit: Record<string, unknown>): boolean => {
+  const name = limit.limit_name;
+  return typeof name === "string" && /spark/i.test(name);
+};
+
+const compareSparkLimits = (
+  left: Record<string, unknown>,
+  right: Record<string, unknown>,
+): number => {
+  const leftVersion = versionOf(left.limit_name as string);
+  const rightVersion = versionOf(right.limit_name as string);
+  if (leftVersion && !rightVersion) {
+    return -1;
+  }
+  if (!leftVersion && rightVersion) {
+    return 1;
+  }
+  if (!leftVersion || !rightVersion) {
+    return 0;
+  }
+  return compareVersions(rightVersion, leftVersion);
+};
+
+const versionOf = (name: string): readonly number[] | null => {
+  const version = /\bGPT-(\d+(?:\.\d+)*)\b/i.exec(name)?.[1];
+  return version ? version.split(".").map(Number).concat([0, 0, 0, 0]).slice(0, 4) : null;
+};
+
+const compareVersions = (left: readonly number[], right: readonly number[]): number => {
+  for (let index = 0; index < left.length; index += 1) {
+    const diff = left[index] - right[index];
+    if (diff !== 0) {
+      return diff;
+    }
+  }
+  return 0;
 };
 
 const derivePercentLeft = (record: Record<string, unknown>): number | null => {
@@ -158,14 +231,9 @@ const readDate = (record: Record<string, unknown>, ...keys: readonly string[]): 
 const clampPercent = (value: number): number => Math.max(0, Math.min(100, Math.round(value)));
 
 const firstRecord = (
-  value: unknown,
+  record: Record<string, unknown>,
   ...keys: readonly string[]
 ): Record<string, unknown> | null => {
-  const record = asRecord(value);
-  if (!record) {
-    return null;
-  }
-
   for (const key of keys) {
     const child = asRecord(record[key]);
     if (child) {
@@ -175,6 +243,8 @@ const firstRecord = (
 
   return null;
 };
+
+const asArray = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
 
 const asRecord = (value: unknown): Record<string, unknown> | null =>
   typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;

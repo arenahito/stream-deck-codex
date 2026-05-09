@@ -1,5 +1,5 @@
 import type { UsageState, UsageWindow } from "../usage/types.ts";
-import { meterColors } from "./colors.ts";
+import { meterColors, type MeterColors, type MeterPalette } from "./colors.ts";
 import { formatTimeUntil } from "./time.ts";
 
 const WIDTH = 144;
@@ -7,7 +7,13 @@ const BAR_WIDTH = 84;
 const RING_RADIUS = 54;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-export type UsageDisplayMode = "both" | "fiveHour" | "weekly";
+export type UsageDisplayMode =
+  | "both"
+  | "fiveHour"
+  | "sparkBoth"
+  | "sparkFiveHour"
+  | "sparkWeekly"
+  | "weekly";
 
 export const renderUsageSvg = (
   state: UsageState,
@@ -18,18 +24,26 @@ export const renderUsageSvg = (
     return renderErrorSvg(state.error);
   }
 
-  if (mode === "fiveHour") {
-    return svgFrame([singleMeter(state.fiveHour, "5H", now)]);
+  const sparkMode = mode === "sparkBoth" || mode === "sparkFiveHour" || mode === "sparkWeekly";
+  const usage = sparkMode ? state.spark : state;
+  const palette: MeterPalette = sparkMode ? "spark" : "codex";
+  if (!usage) {
+    return renderErrorSvg("Spark usage is unavailable.");
+  }
+  const colors = meterColors(palette);
+
+  if (mode === "fiveHour" || mode === "sparkFiveHour") {
+    return svgFrame([singleMeter(usage.fiveHour, "5H", now, colors)]);
   }
 
-  if (mode === "weekly") {
-    return svgFrame([singleMeter(state.weekly, "WK", now)]);
+  if (mode === "weekly" || mode === "sparkWeekly") {
+    return svgFrame([singleMeter(usage.weekly, "WK", now, colors)]);
   }
 
   return svgFrame([
-    meterRow(state.fiveHour, "5H", 13, now),
+    meterRow(usage.fiveHour, "5H", 13, now, colors),
     divider(70),
-    meterRow(state.weekly, "WK", 80, now),
+    meterRow(usage.weekly, "WK", 80, now, colors),
   ]);
 };
 
@@ -52,8 +66,13 @@ const fetchFailureIcon = (): string =>
     `<path d="M59 87 87 41" stroke="#ff7a9a" stroke-width="6" stroke-linecap="round"/>`,
   ].join("");
 
-const meterRow = (window: UsageWindow, label: string, y: number, now: Date): string => {
-  const colors = meterColors(window.percentLeft);
+const meterRow = (
+  window: UsageWindow,
+  label: string,
+  y: number,
+  now: Date,
+  colors: MeterColors,
+): string => {
   const bar = Math.round((BAR_WIDTH * window.percentLeft) / 100);
 
   return [
@@ -66,8 +85,12 @@ const meterRow = (window: UsageWindow, label: string, y: number, now: Date): str
   ].join("");
 };
 
-const singleMeter = (window: UsageWindow, label: string, now: Date): string => {
-  const colors = meterColors(window.percentLeft);
+const singleMeter = (
+  window: UsageWindow,
+  label: string,
+  now: Date,
+  colors: MeterColors,
+): string => {
   const progress = (RING_CIRCUMFERENCE * window.percentLeft) / 100;
 
   return [

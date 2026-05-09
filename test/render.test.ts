@@ -22,10 +22,10 @@ describe("formatTimeUntil", () => {
 });
 
 describe("meterColors", () => {
-  it("uses danger, warning, and healthy colors", () => {
-    expect(meterColors(10)).toEqual({ accent: "#ff5c7a", glow: "#ff2f68" });
-    expect(meterColors(25)).toEqual({ accent: "#ffcb6b", glow: "#ff9d3f" });
-    expect(meterColors(26)).toEqual({ accent: "#a78bfa", glow: "#6d5dfc" });
+  it("uses fixed colors for Codex and Spark meters", () => {
+    expect(meterColors()).toEqual({ accent: "#a78bfa", glow: "#6d5dfc" });
+    expect(meterColors("codex")).toEqual({ accent: "#a78bfa", glow: "#6d5dfc" });
+    expect(meterColors("spark")).toEqual({ accent: "#2dd4bf", glow: "#14b8a6" });
   });
 });
 
@@ -65,6 +65,52 @@ describe("renderUsageSvg", () => {
     expect(svg).not.toContain("82%");
     expect(svg).not.toContain("5H");
     expect(svg).toContain('stroke-dasharray="295.18 339.29"');
+  });
+
+  it("renders low regular usage with the fixed Codex color", () => {
+    const svg = renderUsageSvg(usageSnapshot(9, 24), fixedNow);
+
+    expect(svg).toContain("#a78bfa");
+    expect(svg).toContain("#6d5dfc");
+    expect(svg).not.toContain("#ff5c7a");
+    expect(svg).not.toContain("#ffcb6b");
+  });
+
+  it("renders Spark usage meters with the fixed turquoise color", () => {
+    const svg = renderUsageSvg(usageSnapshot(), fixedNow, "sparkBoth");
+
+    expect(svg).toContain("64%");
+    expect(svg).toContain("71%");
+    expect(svg).toContain("5H");
+    expect(svg).toContain("WK");
+    expect(svg).toContain("#2dd4bf");
+    expect(svg).toContain("#14b8a6");
+    expect(svg).not.toContain("#a78bfa");
+  });
+
+  it("renders Spark single meters", () => {
+    const fiveHourSvg = renderUsageSvg(usageSnapshot(), fixedNow, "sparkFiveHour");
+    const weeklySvg = renderUsageSvg(usageSnapshot(), fixedNow, "sparkWeekly");
+
+    expect(fiveHourSvg).toContain("64%");
+    expect(fiveHourSvg).toContain("5H");
+    expect(fiveHourSvg).not.toContain("71%");
+    expect(weeklySvg).toContain("71%");
+    expect(weeklySvg).toContain("WK");
+    expect(weeklySvg).not.toContain("64%");
+  });
+
+  it("renders a Spark error when Spark usage is missing", () => {
+    const snapshot = {
+      ...usageSnapshot(),
+      spark: null,
+    };
+    const svg = renderUsageSvg(snapshot, fixedNow, "sparkBoth");
+
+    expect(svg).toContain("usage fetch failed");
+    expect(svg).toContain("OFFLINE");
+    expect(svg).not.toContain("82%");
+    expect(svg).not.toContain("87%");
   });
 
   it("renders error state with a fetch-failure icon instead of previous values", () => {

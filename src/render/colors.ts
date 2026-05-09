@@ -3,12 +3,11 @@ export type MeterColors = {
   readonly glow: string;
 };
 
-export const meterColors = (percentLeft: number): MeterColors => {
-  if (percentLeft <= 10) {
-    return { accent: "#ff5c7a", glow: "#ff2f68" };
-  }
-  if (percentLeft <= 25) {
-    return { accent: "#ffcb6b", glow: "#ff9d3f" };
+export type MeterPalette = "codex" | "spark";
+
+export const meterColors = (palette: MeterPalette = "codex"): MeterColors => {
+  if (palette === "spark") {
+    return { accent: "#2dd4bf", glow: "#14b8a6" };
   }
 
   return { accent: "#a78bfa", glow: "#6d5dfc" };

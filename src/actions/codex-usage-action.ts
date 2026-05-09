@@ -106,7 +106,13 @@ type CodexUsageSettings = {
 };
 
 const displayMode = (settings: CodexUsageSettings): UsageDisplayMode => {
-  if (settings.mode === "fiveHour" || settings.mode === "weekly") {
+  if (
+    settings.mode === "fiveHour" ||
+    settings.mode === "sparkBoth" ||
+    settings.mode === "sparkFiveHour" ||
+    settings.mode === "sparkWeekly" ||
+    settings.mode === "weekly"
+  ) {
     return settings.mode;
   }
 

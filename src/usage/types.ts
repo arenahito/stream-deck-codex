@@ -6,10 +6,17 @@ export type UsageWindow = {
   readonly resetAt: Date | null;
 };
 
+export type UsageLimit = {
+  readonly fiveHour: UsageWindow;
+  readonly rateLimited: boolean;
+  readonly weekly: UsageWindow;
+};
+
 export type UsageSnapshot = {
   readonly fetchedAt: Date;
   readonly fiveHour: UsageWindow;
   readonly rateLimited: boolean;
+  readonly spark: UsageLimit | null;
   readonly weekly: UsageWindow;
 };
 
