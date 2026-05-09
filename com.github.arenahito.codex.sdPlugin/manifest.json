@@ -7,7 +7,7 @@
       ],
       "DisableCaching": true,
       "Icon": "imgs/actions/codex-usage/icon",
-      "Name": "Codex Usage",
+      "Name": "Usage",
       "PropertyInspectorPath": "ui/display-mode.html",
       "States": [
         {
@@ -22,12 +22,12 @@
     }
   ],
   "Author": "matsu",
-  "Category": "Codex Usage",
+  "Category": "Codex",
   "CategoryIcon": "imgs/plugin-icon",
   "CodePath": "bin/plugin.js",
   "Description": "Shows Codex five-hour and weekly remaining usage on a Stream Deck key.",
   "Icon": "imgs/plugin-icon",
-  "Name": "Codex Usage",
+  "Name": "Codex",
   "Nodejs": {
     "Version": "24"
   },
