@@ -58,8 +58,8 @@ const meterRow = (window: UsageWindow, label: string, y: number, now: Date): str
 
   return [
     `<text x="13" y="${y + 36}" fill="#f8f8ff" font-size="38" font-weight="900">${window.percentLeft}%</text>`,
-    `<text x="121" y="${y + 17}" fill="${colors.accent}" font-size="19" font-weight="900" text-anchor="middle">${label}</text>`,
-    `<text x="121" y="${y + 40}" fill="#f4f5ff" font-size="18" font-weight="900" text-anchor="middle">${formatTimeUntil(window.resetAt, now)}</text>`,
+    `<text x="121" y="${y + 17}" fill="${colors.accent}" font-size="21" font-weight="900" text-anchor="middle">${label}</text>`,
+    `<text x="121" y="${y + 40}" fill="#f4f5ff" font-size="21" font-weight="900" text-anchor="middle">${formatTimeUntil(window.resetAt, now)}</text>`,
     `<rect x="15" y="${y + 47}" width="${BAR_WIDTH}" height="8" rx="4" fill="#232a3f"/>`,
     `<rect x="15" y="${y + 47}" width="${bar}" height="8" rx="4" fill="${colors.accent}"/>`,
     `<circle cx="${15 + bar}" cy="${y + 51}" r="4" fill="${colors.glow}" opacity="0.85"/>`,
@@ -74,9 +74,9 @@ const singleMeter = (window: UsageWindow, label: string, now: Date): string => {
     `<circle cx="72" cy="72" r="${RING_RADIUS}" fill="#080b18" stroke="#232a3f" stroke-width="11"/>`,
     `<circle cx="72" cy="72" r="${RING_RADIUS}" fill="none" stroke="${colors.accent}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${progress.toFixed(2)} ${RING_CIRCUMFERENCE.toFixed(2)}" transform="rotate(-90 72 72)"/>`,
     `<circle cx="72" cy="72" r="43" fill="url(#bg)"/>`,
-    `<text x="72" y="49" fill="${colors.accent}" font-size="20" font-weight="900" text-anchor="middle">${label}</text>`,
+    `<text x="72" y="49" fill="${colors.accent}" font-size="21" font-weight="900" text-anchor="middle">${label}</text>`,
     `<text x="72" y="82" fill="#f8f8ff" font-size="36" font-weight="900" text-anchor="middle">${window.percentLeft}%</text>`,
-    `<text x="72" y="107" fill="#f4f5ff" font-size="19" font-weight="900" text-anchor="middle">${formatTimeUntil(window.resetAt, now)}</text>`,
+    `<text x="72" y="107" fill="#f4f5ff" font-size="21" font-weight="900" text-anchor="middle">${formatTimeUntil(window.resetAt, now)}</text>`,
   ].join("");
 };
 
