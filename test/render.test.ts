@@ -67,6 +67,24 @@ describe("renderUsageSvg", () => {
     expect(svg).toContain('stroke-dasharray="295.18 339.29"');
   });
 
+  it("renders an unavailable marker for a missing five-hour window", () => {
+    const snapshot = usageSnapshot();
+    const svg = renderUsageSvg({ ...snapshot, fiveHour: null }, fixedNow, "both");
+
+    expect(svg).toContain(">--</text>");
+    expect(svg).toContain("87%");
+    expect(svg).not.toContain("usage fetch failed");
+  });
+
+  it("renders an unavailable marker in a missing single meter", () => {
+    const snapshot = usageSnapshot();
+    const svg = renderUsageSvg({ ...snapshot, fiveHour: null }, fixedNow, "fiveHour");
+
+    expect(svg).toContain(">--</text>");
+    expect(svg).toContain(">5H</text>");
+    expect(svg).not.toContain("usage fetch failed");
+  });
+
   it("renders low regular usage with the fixed Codex color", () => {
     const svg = renderUsageSvg(usageSnapshot(9, 24), fixedNow);
 

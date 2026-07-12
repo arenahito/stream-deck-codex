@@ -14,7 +14,7 @@ export const parseUsageResponse = (body: unknown, fetchedAt = new Date()): Usage
   const usage = parseUsageLimit(root);
 
   if (!usage) {
-    throw new Error("Usage response does not contain both five-hour and weekly limits.");
+    throw new Error("Usage response does not contain a supported usage limit.");
   }
 
   return {
@@ -31,18 +31,20 @@ const parseUsageLimit = (root: Record<string, unknown>): UsageLimit | null => {
       "five_hour_limit",
       "five_hour_rate_limit",
       "primary",
-      "primary_window",
-    ]) ?? inferWindow(root, "fiveHour");
+    ]) ??
+    inferWindow(root, "fiveHour") ??
+    parseWindowWithoutDurationMismatch("fiveHour", root.primary_window);
   const weekly =
     parseNamedWindow(root, "weekly", [
       "weekly",
       "weekly_limit",
       "weekly_rate_limit",
       "secondary",
-      "secondary_window",
-    ]) ?? inferWindow(root, "weekly");
+    ]) ??
+    inferWindow(root, "weekly") ??
+    parseWindowWithoutDurationMismatch("weekly", root.secondary_window);
 
-  if (!fiveHour || !weekly) {
+  if (!fiveHour && !weekly) {
     return null;
   }
 
@@ -58,6 +60,34 @@ const parseUsageLimit = (root: Record<string, unknown>): UsageLimit | null => {
       ) ?? false,
     weekly,
   };
+};
+
+const parseWindowWithoutDurationMismatch = (
+  kind: UsageWindowKind,
+  value: unknown,
+): UsageWindow | null => {
+  const record = asRecord(value);
+  if (!record) {
+    return null;
+  }
+
+  const seconds = readNumber(
+    record,
+    "limit_window_seconds",
+    "window_seconds",
+    "windowSeconds",
+    "window",
+  );
+  if (seconds !== null) {
+    if (kind === "fiveHour" && seconds > FIVE_HOUR_SECONDS) {
+      return null;
+    }
+    if (kind === "weekly" && seconds < WEEKLY_SECONDS) {
+      return null;
+    }
+  }
+
+  return parseWindow(kind, record);
 };
 
 const parseSparkUsageLimit = (response: Record<string, unknown>): UsageLimit | null => {
@@ -97,7 +127,13 @@ const inferWindow = (root: Record<string, unknown>, kind: UsageWindowKind): Usag
       continue;
     }
 
-    const seconds = readNumber(record, "window_seconds", "windowSeconds", "window");
+    const seconds = readNumber(
+      record,
+      "limit_window_seconds",
+      "window_seconds",
+      "windowSeconds",
+      "window",
+    );
     if (kind === "fiveHour" && seconds !== null && seconds <= FIVE_HOUR_SECONDS) {
       return parseWindow(kind, record);
     }

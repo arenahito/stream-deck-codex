@@ -67,12 +67,16 @@ const fetchFailureIcon = (): string =>
   ].join("");
 
 const meterRow = (
-  window: UsageWindow,
+  window: UsageWindow | null,
   label: string,
   y: number,
   now: Date,
   colors: MeterColors,
 ): string => {
+  if (!window) {
+    return unavailableMeterRow(label, y, colors);
+  }
+
   const bar = Math.round((BAR_WIDTH * window.percentLeft) / 100);
 
   return [
@@ -86,11 +90,15 @@ const meterRow = (
 };
 
 const singleMeter = (
-  window: UsageWindow,
+  window: UsageWindow | null,
   label: string,
   now: Date,
   colors: MeterColors,
 ): string => {
+  if (!window) {
+    return unavailableSingleMeter(label, colors);
+  }
+
   const progress = (RING_CIRCUMFERENCE * window.percentLeft) / 100;
 
   return [
@@ -102,6 +110,22 @@ const singleMeter = (
     `<text x="72" y="107" fill="#f4f5ff" font-size="21" font-weight="900" text-anchor="middle">${formatTimeUntil(window.resetAt, now)}</text>`,
   ].join("");
 };
+
+const unavailableMeterRow = (label: string, y: number, colors: MeterColors): string =>
+  [
+    `<text x="13" y="${y + 36}" fill="#8d93aa" font-size="38" font-weight="900">--</text>`,
+    `<text x="121" y="${y + 17}" fill="${colors.accent}" font-size="21" font-weight="900" text-anchor="middle">${label}</text>`,
+    `<text x="121" y="${y + 40}" fill="#8d93aa" font-size="21" font-weight="900" text-anchor="middle">--</text>`,
+    `<rect x="15" y="${y + 47}" width="${BAR_WIDTH}" height="8" rx="4" fill="#232a3f"/>`,
+  ].join("");
+
+const unavailableSingleMeter = (label: string, colors: MeterColors): string =>
+  [
+    `<circle cx="72" cy="72" r="${RING_RADIUS}" fill="#080b18" stroke="#232a3f" stroke-width="11"/>`,
+    `<circle cx="72" cy="72" r="43" fill="url(#bg)"/>`,
+    `<text x="72" y="49" fill="${colors.accent}" font-size="21" font-weight="900" text-anchor="middle">${label}</text>`,
+    `<text x="72" y="82" fill="#8d93aa" font-size="36" font-weight="900" text-anchor="middle">--</text>`,
+  ].join("");
 
 const divider = (y: number): string =>
   `<rect x="15" y="${y}" width="114" height="2" rx="1" fill="#202640"/>`;

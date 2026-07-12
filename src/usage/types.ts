@@ -7,17 +7,17 @@ export type UsageWindow = {
 };
 
 export type UsageLimit = {
-  readonly fiveHour: UsageWindow;
+  readonly fiveHour: UsageWindow | null;
   readonly rateLimited: boolean;
-  readonly weekly: UsageWindow;
+  readonly weekly: UsageWindow | null;
 };
 
 export type UsageSnapshot = {
   readonly fetchedAt: Date;
-  readonly fiveHour: UsageWindow;
+  readonly fiveHour: UsageWindow | null;
   readonly rateLimited: boolean;
   readonly spark: UsageLimit | null;
-  readonly weekly: UsageWindow;
+  readonly weekly: UsageWindow | null;
 };
 
 export type UsageFailure = {

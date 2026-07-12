@@ -54,8 +54,51 @@ describe("parseUsageResponse", () => {
       fixedNow,
     );
 
-    expect(snapshot.fiveHour.percentLeft).toBe(50);
-    expect(snapshot.weekly.percentLeft).toBe(70);
+    expect(snapshot.fiveHour?.percentLeft).toBe(50);
+    expect(snapshot.weekly?.percentLeft).toBe(70);
+  });
+
+  it("keeps a weekly primary window when the five-hour window is absent", () => {
+    const snapshot = parseUsageResponse(
+      {
+        rate_limit: {
+          primary_window: {
+            used_percent: 25,
+            limit_window_seconds: 604_800,
+            reset_at: 1_788_796_800,
+          },
+          secondary_window: null,
+        },
+      },
+      fixedNow,
+    );
+
+    expect(snapshot.fiveHour).toBeNull();
+    expect(snapshot.weekly).toMatchObject({
+      kind: "weekly",
+      percentLeft: 75,
+      resetAt: new Date(1_788_796_800 * 1000),
+    });
+  });
+
+  it("does not treat a short secondary window as weekly", () => {
+    const snapshot = parseUsageResponse(
+      {
+        rate_limit: {
+          primary_window: {
+            used_percent: 20,
+          },
+          secondary_window: {
+            used_percent: 30,
+            limit_window_seconds: 18_000,
+          },
+        },
+      },
+      fixedNow,
+    );
+
+    expect(snapshot.fiveHour?.percentLeft).toBe(70);
+    expect(snapshot.weekly).toBeNull();
   });
 
   it("infers windows by window duration when names drift", () => {
@@ -73,8 +116,8 @@ describe("parseUsageResponse", () => {
       fixedNow,
     );
 
-    expect(snapshot.fiveHour.percentLeft).toBe(12);
-    expect(snapshot.weekly.percentLeft).toBe(100);
+    expect(snapshot.fiveHour?.percentLeft).toBe(12);
+    expect(snapshot.weekly?.percentLeft).toBe(100);
   });
 
   it("skips non-object candidates while inferring windows", () => {
@@ -93,8 +136,8 @@ describe("parseUsageResponse", () => {
       fixedNow,
     );
 
-    expect(snapshot.fiveHour.percentLeft).toBe(40);
-    expect(snapshot.weekly.percentLeft).toBe(30);
+    expect(snapshot.fiveHour?.percentLeft).toBe(40);
+    expect(snapshot.weekly?.percentLeft).toBe(30);
   });
 
   it("ignores named window candidates that do not expose a percent", () => {
@@ -118,9 +161,9 @@ describe("parseUsageResponse", () => {
       fixedNow,
     );
 
-    expect(snapshot.fiveHour.percentLeft).toBe(0);
-    expect(snapshot.weekly.percentLeft).toBe(50);
-    expect(snapshot.weekly.resetAt).toBeNull();
+    expect(snapshot.fiveHour?.percentLeft).toBe(0);
+    expect(snapshot.weekly?.percentLeft).toBe(50);
+    expect(snapshot.weekly?.resetAt).toBeNull();
     expect(snapshot.rateLimited).toBe(false);
   });
 
@@ -140,8 +183,8 @@ describe("parseUsageResponse", () => {
       fixedNow,
     );
 
-    expect(snapshot.fiveHour.resetAt).toEqual(new Date(resetAt));
-    expect(snapshot.weekly.resetAt).toEqual(new Date(resetAt));
+    expect(snapshot.fiveHour?.resetAt).toEqual(new Date(resetAt));
+    expect(snapshot.weekly?.resetAt).toEqual(new Date(resetAt));
   });
 
   it("parses Spark windows from additional rate limits", () => {
@@ -202,8 +245,8 @@ describe("parseUsageResponse", () => {
       fixedNow,
     );
 
-    expect(snapshot.spark?.fiveHour.percentLeft).toBe(45);
-    expect(snapshot.spark?.weekly.percentLeft).toBe(46);
+    expect(snapshot.spark?.fiveHour?.percentLeft).toBe(45);
+    expect(snapshot.spark?.weekly?.percentLeft).toBe(46);
   });
 
   it("uses the newest numeric Spark version when multiple Spark limits exist", () => {
@@ -240,8 +283,8 @@ describe("parseUsageResponse", () => {
       fixedNow,
     );
 
-    expect(snapshot.spark?.fiveHour.percentLeft).toBe(90);
-    expect(snapshot.spark?.weekly.percentLeft).toBe(91);
+    expect(snapshot.spark?.fiveHour?.percentLeft).toBe(90);
+    expect(snapshot.spark?.weekly?.percentLeft).toBe(91);
   });
 
   it("keeps regular usage available when Spark limits are absent", () => {
@@ -264,8 +307,8 @@ describe("parseUsageResponse", () => {
       fixedNow,
     );
 
-    expect(snapshot.fiveHour.percentLeft).toBe(80);
-    expect(snapshot.weekly.percentLeft).toBe(70);
+    expect(snapshot.fiveHour?.percentLeft).toBe(80);
+    expect(snapshot.weekly?.percentLeft).toBe(70);
     expect(snapshot.spark).toBeNull();
   });
 
@@ -303,8 +346,8 @@ describe("parseUsageResponse", () => {
       fixedNow,
     );
 
-    expect(snapshot.spark?.fiveHour.percentLeft).toBe(41);
-    expect(snapshot.spark?.weekly.percentLeft).toBe(42);
+    expect(snapshot.spark?.fiveHour?.percentLeft).toBe(41);
+    expect(snapshot.spark?.weekly?.percentLeft).toBe(42);
   });
 
   it("keeps versioned Spark candidates ahead of unversioned Spark candidates", () => {
@@ -334,8 +377,8 @@ describe("parseUsageResponse", () => {
       fixedNow,
     );
 
-    expect(snapshot.spark?.fiveHour.percentLeft).toBe(55);
-    expect(snapshot.spark?.weekly.percentLeft).toBe(56);
+    expect(snapshot.spark?.fiveHour?.percentLeft).toBe(55);
+    expect(snapshot.spark?.weekly?.percentLeft).toBe(56);
   });
 
   it("keeps the first candidate when Spark versions compare equally", () => {
@@ -365,8 +408,8 @@ describe("parseUsageResponse", () => {
       fixedNow,
     );
 
-    expect(snapshot.spark?.fiveHour.percentLeft).toBe(61);
-    expect(snapshot.spark?.weekly.percentLeft).toBe(62);
+    expect(snapshot.spark?.fiveHour?.percentLeft).toBe(61);
+    expect(snapshot.spark?.weekly?.percentLeft).toBe(62);
   });
 
   it("compares Spark version segments with missing segments as zero", () => {
@@ -396,24 +439,36 @@ describe("parseUsageResponse", () => {
       fixedNow,
     );
 
-    expect(snapshot.spark?.fiveHour.percentLeft).toBe(71);
-    expect(snapshot.spark?.weekly.percentLeft).toBe(72);
+    expect(snapshot.spark?.fiveHour?.percentLeft).toBe(71);
+    expect(snapshot.spark?.weekly?.percentLeft).toBe(72);
   });
 
   it("rejects non-object responses", () => {
     expect(() => parseUsageResponse(null, fixedNow)).toThrow("not an object");
   });
 
-  it("rejects responses without both quota windows", () => {
+  it("keeps responses with one supported quota window", () => {
+    const snapshot = parseUsageResponse(
+      {
+        five_hour: {
+          percent_left: 99,
+        },
+      },
+      fixedNow,
+    );
+
+    expect(snapshot.fiveHour?.percentLeft).toBe(99);
+    expect(snapshot.weekly).toBeNull();
+  });
+
+  it("rejects responses without a supported quota window", () => {
     expect(() =>
       parseUsageResponse(
         {
-          five_hour: {
-            percent_left: 99,
-          },
+          unrelated: true,
         },
         fixedNow,
       ),
-    ).toThrow("both five-hour and weekly");
+    ).toThrow("supported usage limit");
   });
 });
